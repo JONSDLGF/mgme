@@ -14,80 +14,86 @@ sys.path.append(ROOT_DIR)
 
 import WaveFrontObjPasser
 
-def lado(inicio, fin, punto):
-    return (
-        (fin[0] - inicio[0]) * (punto[1] - inicio[1])
-        - (fin[1] - inicio[1]) * (punto[0] - inicio[0])
-    )
+@dataclass
+class Screen:
+    width: int | None = None
+    height: int | None = None
 
+screen = Screen()
 
-def dentro_triangulo(p, a, b, c):
-    r1 = lado(a, b, p)
-    r2 = lado(b, c, p)
-    r3 = lado(c, a, p)
+size_aspect_ratio = 200
 
-    return (
-        (r1 >= 0 and r2 >= 0 and r3 >= 0) or
-        (r1 <= 0 and r2 <= 0 and r3 <= 0)
-    )
+screen.width  = size_aspect_ratio * 4
+screen.height = size_aspect_ratio * 3
 
-def proyectar(v, f):
-    x, y, z = v
-    if z <= 0:
-        return None
-    return (
-        ANCHO / 2 + f * x / z,
-        ALTO / 2 - f * y / z
-    )
+class Gapio:
+    def __init__(self): ...
+    def lado(self, inicio, fin, punto):
+        return (
+            (fin[0] - inicio[0]) * (punto[1] - inicio[1])
+            - (fin[1] - inicio[1]) * (punto[0] - inicio[0])
+        )
 
-def cross(a, b):
-    return a[0] * b[1] - a[1] * b[0]
+    def dentro_triangulo(self, p, a, b, c):
+        r1 = self.lado(a, b, p)
+        r2 = self.lado(b, c, p)
+        r3 = self.lado(c, a, p)
 
-def uv_en_punto(p, a, b, c, uv_a, uv_b, uv_c):
-    denom = cross((b[0] - a[0], b[1] - a[1]),
-                  (c[0] - a[0], c[1] - a[1]))
+        return (
+            (r1 >= 0 and r2 >= 0 and r3 >= 0) or
+            (r1 <= 0 and r2 <= 0 and r3 <= 0)
+        )
 
-    if denom == 0:
-        return None  # triángulo degenerado
+    def proyectar(self, v, f):
+        x, y, z = v
+        if z <= 0:
+            return None
+        return (
+            screen.width / 2 + f * x / z,
+            screen.height / 2 - f * y / z
+        )
 
-    w_b = cross((p[0] - a[0], p[1] - a[1]),
-                (c[0] - a[0], c[1] - a[1])) / denom
+    def cross(self, a, b):
+        return a[0] * b[1] - a[1] * b[0]
 
-    w_c = cross((b[0] - a[0], b[1] - a[1]),
-                (p[0] - a[0], p[1] - a[1])) / denom
+    def uv_en_punto(self, p, a, b, c, uv_a, uv_b, uv_c):
+        denom = self.cross((b[0] - a[0], b[1] - a[1]),
+                      (c[0] - a[0], c[1] - a[1]))
 
-    w_a = 1.0 - w_b - w_c
+        if denom == 0:
+            return None  # triángulo degenerado
 
-    za, zb, zc = a[2], b[2], c[2]
+        w_b = self.cross((p[0] - a[0], p[1] - a[1]),
+                    (c[0] - a[0], c[1] - a[1])) / denom
 
-    inv_z = w_a / za + w_b / zb + w_c / zc
-    if inv_z == 0:
-        return None
+        w_c = self.cross((b[0] - a[0], b[1] - a[1]),
+                    (p[0] - a[0], p[1] - a[1])) / denom
 
-    u = (w_a * uv_a[0] / za +
-         w_b * uv_b[0] / zb +
-         w_c * uv_c[0] / zc) / inv_z
+        w_a = 1.0 - w_b - w_c
 
-    v = (w_a * uv_a[1] / za +
-         w_b * uv_b[1] / zb +
-         w_c * uv_c[1] / zc) / inv_z
+        za, zb, zc = a[2], b[2], c[2]
 
-    z = 1.0 / inv_z
-    return u,v,z
+        inv_z = w_a / za + w_b / zb + w_c / zc
+        if inv_z == 0:
+            return None
 
-def getdata():
-    file=open(PATH_DIR / "scene.json","r")
-    r=file.split("\n")
-    file.close()
-    return r
+        u = (w_a * uv_a[0] / za +
+             w_b * uv_b[0] / zb +
+             w_c * uv_c[0] / zc) / inv_z
 
-# make a Vmem
+        v = (w_a * uv_a[1] / za +
+             w_b * uv_b[1] / zb +
+             w_c * uv_c[1] / zc) / inv_z
 
-sz = 200
-ANCHO, ALTO = sz*4, sz*3
+        z = 1.0 / inv_z
+        
+        return (u,v,z)
 
-ZBF = [float("inf")] * ( ANCHO * ALTO )
-f = 150
+math_grafics = Gapio()
+
+# se inicializa en el bucle
+# ZBF = [float("inf")] * ( ANCHO * ALTO )
+
 obj="""
 mtllib triangulo.mtl
 o Triangulo
@@ -110,15 +116,15 @@ Kd 1.0 1.0 1.0
 map_Kd textura.png
 """
 
-x=WaveFrontObjPasser.parse_obj(ROOT_DIR / "../../assets/modls/test/test.obj")
-print(x)
+x = WaveFrontObjPasser.parse_obj(ROOT_DIR / "../../assets/modls/test/test.obj")
 # Coordenadas de los tres vértices
 a = (-0.5, -0.3, 0.5) # xy = ( a[0] / a[2], a[1] / a[2] )
 b = ( 0.5, -0.3, 0.5)
 c = ( 0.0,  0.5, 4.0)
-pa = proyectar(a,f)
-pb = proyectar(b,f)
-pc = proyectar(c,f)
+focal = 150
+pa = math_grafics.proyectar(a,focal)
+pb = math_grafics.proyectar(b,focal)
+pc = math_grafics.proyectar(c,focal)
 ra = (*pa, a[2])
 rb = (*pb, b[2])
 rc = (*pc, c[2])
@@ -138,8 +144,8 @@ ventana = sdl2.SDL_CreateWindow(
     b"Triangulo con PySDL2",
     sdl2.SDL_WINDOWPOS_CENTERED,
     sdl2.SDL_WINDOWPOS_CENTERED,
-    ANCHO,
-    ALTO,
+    screen.width,
+    screen.height,
     sdl2.SDL_WINDOW_SHOWN,
 )
 
@@ -158,9 +164,9 @@ if not renderizador:
 
 # Calcula la caja mínima que contiene el triángulo y limítala a la ventana.
 min_x = max(0,         int(min(pa[0], pb[0], pc[0])))
-max_x = min(ANCHO - 1, int(max(pa[0], pb[0], pc[0])))
+max_x = min(screen.width - 1, int(max(pa[0], pb[0], pc[0])))
 min_y = max(0,         int(min(pa[1], pb[1], pc[1])))
-max_y = min(ALTO - 1,  int(max(pa[1], pb[1], pc[1])))
+max_y = min(screen.height - 1,  int(max(pa[1], pb[1], pc[1])))
 
 eventos = sdl2.SDL_Event()
 
@@ -171,57 +177,58 @@ class Engine:
     fps: float
 
 engine=Engine(loop=True, update=True, fps=1/60)
+def main_loop():
+    while engine.loop:
+        while sdl2.SDL_PollEvent(eventos):
+            if eventos.type == sdl2.SDL_QUIT:
+                engine.loop = False
 
-while engine.loop:
-    while sdl2.SDL_PollEvent(eventos):
-        if eventos.type == sdl2.SDL_QUIT:
-            engine.loop = False
+        it=time.time()
 
-    it=time.time()
+        # here its the 
 
-    #now = getdata()
+        if engine.update:
+            ZBF = [float("inf")] * ( screen.width * screen.height )
+            # Fondo oscuro
+            sdl2.SDL_SetRenderDrawColor(renderizador, 25, 25, 30, 255)
+            sdl2.SDL_RenderClear(renderizador)
 
-    if engine.update:
-        ZBF = [float("inf")] * ( ANCHO * ALTO )
-        # Fondo oscuro
-        sdl2.SDL_SetRenderDrawColor(renderizador, 25, 25, 30, 255)
-        sdl2.SDL_RenderClear(renderizador)
+            # Color del triángulo: naranja
+            sdl2.SDL_SetRenderDrawColor(renderizador, 255, 100, 30, 255)
 
-        # Color del triángulo: naranja
-        sdl2.SDL_SetRenderDrawColor(renderizador, 255, 100, 30, 255)
-
-        
-        for y in range(min_y, max_y + 1):
-            for x in range(min_x, max_x + 1):
-                # Usar el centro del píxel suele dar un resultado más uniforme.
-                punto = (x + 0.5, y + 0.5)
+            
+            for y in range(min_y, max_y + 1):
+                for x in range(min_x, max_x + 1):
+                    # Usar el centro del píxel suele dar un resultado más uniforme.
+                    punto = (x + 0.5, y + 0.5)
 
 
-                if dentro_triangulo(punto, ra, rb, rc):
-                    # preguntas:
-                    # el calculo de z deveria de estar dentro de la funcion uv_en_punto?
-                    indice = x + y * ANCHO
-                    uvz = uv_en_punto(punto, ra, rb, rc, uv_a, uv_b, uv_c) 
-                    if uvz is not None:
-                        u,v,z=uvz
-                        if z < ZBF[indice]:
-                            ZBF[indice] = z
-                            #divujar
-                            # Pillow cuenta las filas desde arriba.
-                            tx = max(0, min(tex_w - 1, int(u * (tex_w - 1))))
-                            ty = max(0, min(tex_h - 1, int(v * (tex_h - 1))))
+                    if math_grafics.dentro_triangulo(punto, ra, rb, rc):
+                        # preguntas:
+                        # el calculo de z deveria de estar dentro de la funcion uv_en_punto?
+                        indice = x + y * screen.width
+                        uvz = math_grafics.uv_en_punto(punto, ra, rb, rc, uv_a, uv_b, uv_c) 
+                        if uvz is not None:
+                            u,v,z=uvz
+                            if z < ZBF[indice]:
+                                ZBF[indice] = z
+                                #divujar
+                                # Pillow cuenta las filas desde arriba.
+                                tx = max(0, min(tex_w - 1, int(u * (tex_w - 1))))
+                                ty = max(0, min(tex_h - 1, int(v * (tex_h - 1))))
 
-                            sdl2.SDL_SetRenderDrawColor(
-                                renderizador, *textura.getpixel((tx, ty)), 255
-                            )
-                            sdl2.SDL_RenderDrawPoint(renderizador, x, y)
-        engine.update=False
+                                sdl2.SDL_SetRenderDrawColor(
+                                    renderizador, *textura.getpixel((tx, ty)), 255
+                                )
+                                sdl2.SDL_RenderDrawPoint(renderizador, x, y)
+            engine.update=False
 
-    sdl2.SDL_RenderPresent(renderizador)
-    if (time.time()-it)<engine.fps:
-        time.sleep(engine.fps-(time.time()-it))
+        sdl2.SDL_RenderPresent(renderizador)
+        if (time.time()-it)<engine.fps:
+            time.sleep(engine.fps-(time.time()-it))
 
-sdl2.SDL_DestroyRenderer(renderizador)
-sdl2.SDL_DestroyWindow(ventana)
-sdl2.ext.quit()
+    sdl2.SDL_DestroyRenderer(renderizador)
+    sdl2.SDL_DestroyWindow(ventana)
+    sdl2.ext.quit()
 
+main_loop()

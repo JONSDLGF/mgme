@@ -9,14 +9,14 @@ if __name__ == "__main__":
         file.close()
         
         modulesname = ["rendr", "sdund", "vmpy"]
-        prog = dict
+        prog = {}
         
         # fin de la actu
         for i in modulesname:
             prog[i] = subprocess.Popen([sys.executable, mainpath / f"moduls/{i}/main.py"])
 
             # El programa continúa haciendo otras cosas aquí
-            if prog.poll() is None:
+            if prog[i].poll() is None:
                 print("El proceso sigue ejecutándose")
             else:
                 print("Terminó con código:", proc.returncode)

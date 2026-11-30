@@ -1,4 +1,4 @@
-.PHONY: clean all run car
+.PHONY: clean all run
 
 clean:
 	rm -rf build/
@@ -10,5 +10,3 @@ all: clean
 
 run: all
 	.venv/bin/python build/syserverX.py
-
-car: run
