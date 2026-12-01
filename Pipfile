@@ -6,6 +6,7 @@ name = "pypi"
 [packages]
 pysdl2 = "*"
 pillow = "*"
+numpy  = "*"
 
 [dev-packages]
 
