@@ -8,7 +8,7 @@
 
 # warning
 
-- los assets de las imagenes originales, no se implementan en el repositorio, por cuestiones morales.
+- los assets de las imagenes originales, sí se implementan pero son su licencia original.
 
 # roadmap
 
