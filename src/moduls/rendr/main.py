@@ -11,9 +11,14 @@ import sys
 import os
 
 ROOT_DIR = pathlib.Path(__file__).parent.resolve()
-sys.path.append(ROOT_DIR)
 
+sys.path.append(str(ROOT_DIR))
 import WaveFrontObjPasser
+
+parent_dir = (ROOT_DIR / "../../").resolve()
+
+sys.path.append(str(parent_dir))
+import protoX
 
 @dataclass
 class Screen:
@@ -144,12 +149,15 @@ class Engine:
 
 cam = [ 0, 0, 0 ]
 
+apix = protoX.API()
+
 engine=Engine(loop=True, update=True, fps=1/60)
 def main_loop():
     while engine.loop:
         while sdl2.SDL_PollEvent(eventos):
             if eventos.type == sdl2.SDL_QUIT:
                 engine.loop = False
+                apix.exit()
             elif eventos.type == sdl2.SDL_KEYDOWN:
                 tecla = eventos.key.keysym.sym
 
@@ -158,10 +166,9 @@ def main_loop():
                     engine.update=True
                 elif tecla == sdl2.SDLK_ESCAPE:
                     engine.loop = False
+                    apix.exit()
 
         it=time.time()
-
-        # here its the 
 
         if engine.update:
             ZBF = [float("inf")] * ( screen.width * screen.height )
